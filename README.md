@@ -24,7 +24,13 @@ Parameters:
  * `saltlen`, an integer Number
  * `key`, a Uint8Array of length `keylen`, will be filled with output
  * `keylen`, an integer Number
- * `rounds`, an integer Number, number of rounds of the PBKDF to run
+ * `rounds`, an integer Number, number of rounds of the PBKDF to run, at most
+   `bcrypt_pbkdf.MAXROUNDS` (1024)
+
+The derivation is synchronous and its cost grows linearly with `rounds`, so
+the round count is capped. Callers that take `rounds` from untrusted input,
+such as the header of an encrypted key file, should apply a lower limit of
+their own.
 
 Returns 0 on success. Returns -1 if any argument is invalid, and in that case
 fills `key` with random bytes so that a caller which ignores the return value

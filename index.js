@@ -467,7 +467,8 @@ Blowfish.prototype.dec = function(data, blocks) {
 };
 
 var BCRYPT_BLOCKS = 8,
-    BCRYPT_HASHSIZE = 32;
+    BCRYPT_HASHSIZE = 32,
+    BCRYPT_MAXROUNDS = 1024;
 
 function bcrypt_hash(sha2pass, sha2salt, out) {
   var state = new Blowfish(),
@@ -528,7 +529,7 @@ function bcrypt_pbkdf(pass, passlen, salt, saltlen, key, keylen, rounds) {
   if (!isCount(passlen, pass.length) ||
       !isCount(saltlen, Math.min(salt.length, 1<<20)) ||
       !isCount(keylen, Math.min(key.length, out.byteLength * out.byteLength)) ||
-      !isCount(rounds, 0xffffffff))
+      !isCount(rounds, BCRYPT_MAXROUNDS))
     return reject(key);
 
   countsalt = new Uint8Array(saltlen+4);
@@ -574,6 +575,7 @@ function bcrypt_pbkdf(pass, passlen, salt, saltlen, key, keylen, rounds) {
 module.exports = {
       BLOCKS: BCRYPT_BLOCKS,
       HASHSIZE: BCRYPT_HASHSIZE,
+      MAXROUNDS: BCRYPT_MAXROUNDS,
       hash: bcrypt_hash,
       pbkdf: bcrypt_pbkdf
 };

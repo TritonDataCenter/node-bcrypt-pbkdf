@@ -109,6 +109,16 @@ var tests = {
         derive(PASS, 8, SALT, 4, 1024, 1, new Uint8Array(1024)).rc, 0);
   },
 
+  'rounds are capped at MAXROUNDS': function () {
+    assert.strictEqual(bcrypt.MAXROUNDS, 1024);
+    assert.strictEqual(derive(PASS, 8, SALT, 4, 32, 1024).rc, 0);
+    var start = Date.now();
+    assert.strictEqual(derive(PASS, 8, SALT, 4, 32, 1025).rc, -1);
+    assert.strictEqual(derive(PASS, 8, SALT, 4, 32, 0xffffffff).rc, -1);
+    assert.strictEqual(derive(PASS, 8, SALT, 4, 32, 1e300).rc, -1);
+    assert.ok(Date.now() - start < 1000);
+  },
+
   'rejected calls overwrite the key with random bytes': function () {
     var stale = hex(Buffer.alloc(32, 0xaa));
     var a = derive(PASS, 8, SALT, 4, 32, 0, Buffer.alloc(32, 0xaa));
