@@ -2,6 +2,7 @@
 
 var assert = require('assert');
 var vm = require('vm');
+var nacl = require('tweetnacl');
 var bcrypt = require('../index.js');
 
 function u8(s) { return new Uint8Array(Buffer.from(s, 'utf8')); }
@@ -108,10 +109,41 @@ var tests = {
         derive(PASS, 8, SALT, 4, 1024, 1, new Uint8Array(1024)).rc, 0);
   },
 
-  'rejected calls do not derive a key': function () {
-    assert.strictEqual(hex(derive(PASS, undefined, SALT, 4, 32, 4).key), ZERO32);
-    assert.strictEqual(hex(derive(PASS, 8, SALT, undefined, 32, 4).key), ZERO32);
-    assert.strictEqual(hex(derive(PASS, 8, SALT, 4, 32, NaN).key), ZERO32);
+  'rejected calls overwrite the key with random bytes': function () {
+    var stale = hex(Buffer.alloc(32, 0xaa));
+    var a = derive(PASS, 8, SALT, 4, 32, 0, Buffer.alloc(32, 0xaa));
+    var b = derive(PASS, undefined, SALT, 4, 32, 4, Buffer.alloc(32, 0xaa));
+    var c = derive('password', 8, SALT, 4, 32, 4);
+    assert.strictEqual(a.rc, -1);
+    assert.strictEqual(b.rc, -1);
+    assert.strictEqual(c.rc, -1);
+    [a, b, c].forEach(function (r) {
+      assert.notStrictEqual(hex(r.key), stale);
+      assert.notStrictEqual(hex(r.key), ZERO32);
+    });
+    assert.notStrictEqual(hex(a.key), hex(b.key));
+  },
+
+  'rejected calls overwrite the whole key array': function () {
+    var key = new Uint8Array(200000);
+    var real = nacl.randomBytes;
+    var rc;
+    nacl.randomBytes = function (n) {
+      var b = new Uint8Array(n);
+      for (var i = 0; i < n; i++)
+        b[i] = 0x5a;
+      return b;
+    };
+    try {
+      rc = bcrypt.pbkdf(PASS, 8, SALT, 4, key, 2000, 4);
+    } finally {
+      nacl.randomBytes = real;
+    }
+    assert.strictEqual(rc, -1);
+    for (var i = 0; i < key.length; i++) {
+      if (key[i] !== 0x5a)
+        assert.fail('byte ' + i + ' was not overwritten');
+    }
   }
 };
 

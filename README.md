@@ -26,6 +26,11 @@ Parameters:
  * `keylen`, an integer Number
  * `rounds`, an integer Number, number of rounds of the PBKDF to run
 
+Returns 0 on success. Returns -1 if any argument is invalid, and in that case
+fills `key` with random bytes so that a caller which ignores the return value
+does not go on to use a stale or predictable key. Throws if no secure random
+source is available for that fill.
+
 ### `bcrypt_pbkdf.hash(sha2pass, sha2salt, out)`
 
 Calculate a Blowfish hash, given SHA2-512 output of a password and salt. Used as
