@@ -1,6 +1,7 @@
 'use strict';
 
-var crypto_hash_sha512 = require('tweetnacl').lowlevel.crypto_hash;
+var nacl = require('tweetnacl');
+var crypto_hash_sha512 = nacl.lowlevel.crypto_hash;
 
 /*
  * This file is a 1:1 port from the OpenBSD blowfish.c and bcrypt_pbkdf.c. As a
@@ -502,6 +503,17 @@ function isCount(n, max) {
   return typeof (n) === 'number' && n >= 1 && n <= max && Math.floor(n) === n;
 };
 
+function reject(key) {
+  var i, n;
+  if (isUint8Array(key)) {
+    for (i = 0; i < key.length; i += n) {
+      n = Math.min(key.length - i, 65536);
+      key.set(nacl.randomBytes(n), i);
+    }
+  }
+  return -1;
+};
+
 function bcrypt_pbkdf(pass, passlen, salt, saltlen, key, keylen, rounds) {
   var sha2pass = new Uint8Array(64),
       sha2salt = new Uint8Array(64),
@@ -512,12 +524,12 @@ function bcrypt_pbkdf(pass, passlen, salt, saltlen, key, keylen, rounds) {
       origkeylen = keylen;
 
   if (!isUint8Array(pass) || !isUint8Array(salt) || !isUint8Array(key))
-    return -1;
+    return reject(key);
   if (!isCount(passlen, pass.length) ||
       !isCount(saltlen, Math.min(salt.length, 1<<20)) ||
       !isCount(keylen, Math.min(key.length, out.byteLength * out.byteLength)) ||
       !isCount(rounds, 0xffffffff))
-    return -1;
+    return reject(key);
 
   countsalt = new Uint8Array(saltlen+4);
   stride = Math.floor((keylen + out.byteLength - 1) / out.byteLength);
