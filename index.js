@@ -494,21 +494,32 @@ function bcrypt_hash(sha2pass, sha2salt, out) {
   }
 };
 
+function isUint8Array(a) {
+  return Object.prototype.toString.call(a) === '[object Uint8Array]';
+};
+
+function isCount(n, max) {
+  return typeof (n) === 'number' && n >= 1 && n <= max && Math.floor(n) === n;
+};
+
 function bcrypt_pbkdf(pass, passlen, salt, saltlen, key, keylen, rounds) {
   var sha2pass = new Uint8Array(64),
       sha2salt = new Uint8Array(64),
       out = new Uint8Array(BCRYPT_HASHSIZE),
       tmpout = new Uint8Array(BCRYPT_HASHSIZE),
-      countsalt = new Uint8Array(saltlen+4),
+      countsalt,
       i, j, amt, stride, dest, count,
       origkeylen = keylen;
 
-  if (rounds < 1)
+  if (!isUint8Array(pass) || !isUint8Array(salt) || !isUint8Array(key))
     return -1;
-  if (passlen === 0 || saltlen === 0 || keylen === 0 ||
-      keylen > (out.byteLength * out.byteLength) || saltlen > (1<<20))
+  if (!isCount(passlen, pass.length) ||
+      !isCount(saltlen, Math.min(salt.length, 1<<20)) ||
+      !isCount(keylen, Math.min(key.length, out.byteLength * out.byteLength)) ||
+      !isCount(rounds, 0xffffffff))
     return -1;
 
+  countsalt = new Uint8Array(saltlen+4);
   stride = Math.floor((keylen + out.byteLength - 1) / out.byteLength);
   amt = Math.floor((keylen + stride - 1) / stride);
 

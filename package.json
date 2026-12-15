@@ -7,6 +7,9 @@
     "url": "git://github.com/joyent/node-bcrypt-pbkdf.git"
   },
   "main": "index.js",
+  "scripts": {
+    "test": "node test/pbkdf.js"
+  },
   "dependencies": {
     "tweetnacl": "^0.14.3"
   },
